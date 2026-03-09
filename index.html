@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EnglishQuiz — Thi Trắc Nghiệm</title>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#F0EFFE',100:'#E3E0FD',200:'#C5BFFA',300:'#A89EF7',
+              400:'#8A7DF4',500:'#6D5CF1',600:'#5B4FFF',700:'#4A3ECC',800:'#382E99',900:'#261F66'
+            }
+          },
+          fontFamily: { nunito: ['Nunito','sans-serif'] },
+          borderRadius: { '4xl':'2rem','5xl':'2.5rem' }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    *,*::before,*::after{font-family:'Nunito',sans-serif;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{-webkit-tap-highlight-color:transparent}
+    .screen{display:none}.screen.active{display:block}
+    .answer-opt{transition:background .13s ease,border-color .13s ease,transform .1s ease}
+    .answer-opt:active{transform:scale(.975)}
+    .answer-opt.selected{border-color:#5B4FFF!important;background:#F0EFFE!important}
+    .answer-opt.selected .ans-badge{background:#5B4FFF!important;color:#fff!important;border-color:#5B4FFF!important}
+    .answer-opt.res-correct{border-color:#059669!important;background:#ECFDF5!important;pointer-events:none}
+    .answer-opt.res-correct .ans-badge{background:#059669!important;color:#fff!important;border-color:#059669!important}
+    .answer-opt.res-wrong{border-color:#DC2626!important;background:#FFF1F2!important;pointer-events:none}
+    .answer-opt.res-wrong .ans-badge{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important}
+    .answer-opt.res-show-correct{border-color:#059669!important;background:#ECFDF5!important;pointer-events:none}
+    .answer-opt.res-show-correct .ans-badge{background:#059669!important;color:#fff!important;border-color:#059669!important}
+    .answer-opt.res-none{pointer-events:none;opacity:.6}
+    .timer-ok{color:#3B82F6}.timer-warn{color:#F59E0B}
+    .timer-critical{color:#EF4444;animation:blink .9s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+    .upload-zone.drag-over{border-color:#5B4FFF!important;background:#F0EFFE!important}
+    .passage-sticky{-webkit-overflow-scrolling:touch}
+    .passage-sticky::-webkit-scrollbar{width:4px}
+    .passage-sticky::-webkit-scrollbar-track{background:transparent}
+    .passage-sticky::-webkit-scrollbar-thumb{background:#C4B5FD;border-radius:2px}
+    #progress-bar{transition:width .35s ease}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .q-enter{animation:fadeUp .28s ease forwards}
+    @keyframes setupIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+    .setup-card{animation:setupIn .4s ease .05s both}
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+    input[type=number]{-moz-appearance:textfield}
+    #submit-modal{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- ══════════════ SCREEN 1: SETUP ══════════════ -->
+<div id="screen-setup" class="screen active min-h-screen bg-gradient-to-br from-brand-50 via-white to-purple-50 flex flex-col items-center justify-center py-10 px-4">
+  <div class="w-full max-w-lg setup-card">
+
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
+           style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6);box-shadow:0 8px 32px rgba(91,79,255,.35)">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <path d="M7 9a3 3 0 013-3h20a3 3 0 013 3v17a3 3 0 01-3 3H22l-6 5v-5h-6a3 3 0 01-3-3V9z" fill="white" fill-opacity=".92"/>
+          <rect x="13" y="14" width="14" height="2.5" rx="1.25" fill="#5B4FFF"/>
+          <rect x="13" y="19.5" width="9" height="2.5" rx="1.25" fill="#5B4FFF" fill-opacity=".55"/>
+        </svg>
+      </div>
+      <h1 class="text-3xl font-black text-slate-800 tracking-tight">English<span class="text-brand-600">Quiz</span></h1>
+      <p class="text-slate-400 mt-1 font-semibold text-sm">Thi trắc nghiệm thông minh · Upload &amp; Go</p>
+    </div>
+
+    <div class="bg-white rounded-4xl p-7 space-y-7" style="box-shadow:0 4px 30px rgba(91,79,255,.14)">
+
+      <!-- Upload -->
+      <div>
+        <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">📂 Đề Thi</p>
+        <div id="upload-zone" class="upload-zone border-2 border-dashed border-brand-200 rounded-3xl p-8 text-center cursor-pointer hover:border-brand-500 hover:bg-brand-50 transition-all"
+             onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept=".docx,.pdf" class="hidden" />
+          <div id="upload-idle">
+            <div class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B4FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p class="font-bold text-slate-700">Nhấn hoặc kéo thả file</p>
+            <p class="text-sm text-slate-400 mt-1">Hỗ trợ <strong class="text-brand-500">.docx</strong> &amp; <strong class="text-brand-500">.pdf</strong></p>
+          </div>
+          <div id="upload-done" class="hidden">
+            <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p id="file-name-display" class="font-bold text-emerald-700 truncate max-w-xs mx-auto">file.docx</p>
+            <p class="text-xs text-slate-400 mt-1">Nhấn để thay đổi</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div>
+        <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">⏱ Thời Gian</p>
+        <div class="flex items-center gap-4 bg-slate-50 rounded-2xl p-3">
+          <button id="time-minus" class="w-12 h-12 bg-white rounded-xl text-2xl font-black text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all active:scale-90 shadow-sm flex items-center justify-center select-none">−</button>
+          <div class="flex-1 text-center">
+            <input type="number" id="time-input" min="1" max="180" value="45" class="w-full text-center text-4xl font-black text-slate-800 bg-transparent border-none outline-none leading-none"/>
+            <p class="text-xs text-slate-400 font-semibold mt-0.5">phút</p>
+          </div>
+          <button id="time-plus" class="w-12 h-12 bg-white rounded-xl text-2xl font-black text-slate-600 hover:bg-brand-50 hover:text-brand-600 transition-all active:scale-90 shadow-sm flex items-center justify-center select-none">+</button>
+        </div>
+      </div>
+
+      <!-- Answer Key -->
+      <div>
+        <button id="toggle-key-btn" class="w-full flex items-center justify-between">
+          <p class="text-xs font-black text-slate-400 uppercase tracking-widest">🗝 Đáp Án (Tùy Chọn)</p>
+          <svg id="key-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200 flex-shrink-0">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="key-panel" class="hidden mt-3">
+          <textarea id="answer-key-input" rows="4" spellcheck="false"
+            placeholder="Ví dụ: 1A 2B 3C 4D 5A 6B 7C 8D..."
+            class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm font-mono text-slate-700 focus:outline-none focus:border-brand-400 resize-none transition-colors placeholder-slate-300"></textarea>
+          <p class="text-xs text-slate-400 mt-1.5 font-medium">Format: <code class="bg-slate-100 px-1 rounded">1A 2B 3C</code> hoặc <code class="bg-slate-100 px-1 rounded">1. A 2. B</code></p>
+        </div>
+      </div>
+
+    </div>
+
+    <button id="start-btn" class="w-full mt-6 text-white text-xl font-black py-5 rounded-4xl transition-all active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-3"
+            style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6);box-shadow:0 8px 32px rgba(91,79,255,.35)">
+      <span>Bắt Đầu Thi</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <p id="setup-error" class="hidden text-center text-red-500 font-bold mt-4 text-sm"></p>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-[100] flex flex-col items-center justify-center"
+       style="background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">
+    <div class="w-16 h-16 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-5"></div>
+    <p class="text-lg font-black text-slate-700">Đang phân tích đề thi…</p>
+    <p class="text-sm text-slate-400 mt-1 font-medium">Vui lòng chờ một chút</p>
+  </div>
+</div>
+
+
+<!-- ══════════════ SCREEN 2: QUIZ ══════════════ -->
+<div id="screen-quiz" class="screen min-h-screen bg-slate-50">
+  <header id="quiz-header" class="sticky top-0 z-50 bg-white/95 border-b border-slate-100"
+          style="backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 16px rgba(0,0,0,.06)">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+      <div class="flex-shrink-0 text-center min-w-[5.5rem]">
+        <div id="timer-display" class="text-[2rem] font-black tabular-nums leading-none timer-ok">45:00</div>
+        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">còn lại</div>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex justify-between text-xs font-bold text-slate-400 mb-1.5">
+          <span>Đã làm</span>
+          <span><span id="answered-count" class="text-brand-600">0</span> / <span id="total-count">0</span></span>
+        </div>
+        <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full rounded-full" style="width:0%;background:linear-gradient(90deg,#5B4FFF,#8B5CF6)"></div>
+        </div>
+      </div>
+      <button id="submit-btn" class="flex-shrink-0 text-white text-sm font-black px-5 py-3 rounded-2xl transition-all active:scale-95"
+              style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6);box-shadow:0 2px 12px rgba(91,79,255,.3)">
+        Nộp Bài
+      </button>
+    </div>
+  </header>
+  <div id="questions-container" class="max-w-3xl mx-auto px-4 pt-5 pb-28 space-y-4"></div>
+</div>
+
+
+<!-- ══════════════ SCREEN 3: RESULT ══════════════ -->
+<div id="screen-result" class="screen min-h-screen bg-slate-50 pb-28">
+  <div id="result-header" class="text-white pt-12 pb-20 px-6 text-center"
+       style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6)">
+    <div class="text-7xl font-black mb-1 leading-none" id="result-score">—</div>
+    <div class="font-semibold text-white/70 text-base mb-7" id="result-subtitle">Hoàn thành bài thi</div>
+    <div class="flex justify-center gap-4">
+      <div class="bg-white/15 rounded-2xl px-6 py-3 text-center">
+        <div class="text-2xl font-black" id="stat-correct">0</div>
+        <div class="text-white/60 text-xs font-bold uppercase tracking-wide mt-0.5">Đúng</div>
+      </div>
+      <div class="bg-white/15 rounded-2xl px-6 py-3 text-center">
+        <div class="text-2xl font-black" id="stat-wrong">0</div>
+        <div class="text-white/60 text-xs font-bold uppercase tracking-wide mt-0.5">Sai</div>
+      </div>
+      <div class="bg-white/15 rounded-2xl px-6 py-3 text-center">
+        <div class="text-2xl font-black" id="stat-skip">0</div>
+        <div class="text-white/60 text-xs font-bold uppercase tracking-wide mt-0.5">Bỏ trống</div>
+      </div>
+    </div>
+  </div>
+  <div id="result-questions" class="max-w-3xl mx-auto px-4 -mt-8 space-y-4"></div>
+  <div class="fixed bottom-0 left-0 right-0 bg-white/95 border-t border-slate-100 px-4 py-4"
+       style="backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 -4px 20px rgba(0,0,0,.07)">
+    <div class="flex gap-3 max-w-3xl mx-auto">
+      <button id="retry-btn" class="flex-1 text-white font-black py-4 rounded-2xl text-base transition-all active:scale-95"
+              style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6)">🔄 Làm Lại</button>
+      <button id="home-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black py-4 rounded-2xl text-base transition-all active:scale-95">🏠 Trang Chủ</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════ SUBMIT MODAL ══════════════ -->
+<div id="submit-modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0"
+     style="background:rgba(0,0,0,.45)">
+  <div class="bg-white rounded-4xl p-7 w-full max-w-sm" style="box-shadow:0 20px 60px rgba(0,0,0,.2)">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 bg-amber-50 rounded-3xl flex items-center justify-center mx-auto mb-4">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <h3 class="text-xl font-black text-slate-800">Nộp Bài?</h3>
+      <p id="modal-msg" class="text-slate-500 font-semibold mt-2 text-sm"></p>
+    </div>
+    <div class="flex gap-3">
+      <button id="modal-cancel" class="flex-1 py-4 bg-slate-100 hover:bg-slate-200 rounded-2xl font-black text-slate-600 transition-all active:scale-95">Tiếp tục</button>
+      <button id="modal-confirm" class="flex-1 py-4 text-white rounded-2xl font-black transition-all active:scale-95"
+              style="background:linear-gradient(135deg,#5B4FFF,#8B5CF6)">Nộp ngay</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
